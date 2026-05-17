@@ -1,0 +1,44 @@
+{
+  "name": "privamed-ai",
+  "version": "1.0.0",
+  "description": "Privacy-preserving medical AI triage on Midnight using ZK proofs — Midnight Hackathon 2026",
+  "main": "src/privamed-contract.ts",
+  "scripts": {
+    "dev": "node server.js",
+    "build": "npx tsc --outDir dist",
+    "compile-compact": "npx compactc contracts/privamed.compact --output src/generated/",
+    "deploy": "npx ts-node src/deploy.ts",
+    "test": "npx jest",
+    "start": "node server.js"
+  },
+  "keywords": [
+    "midnight",
+    "zero-knowledge",
+    "healthcare",
+    "privacy",
+    "compact",
+    "blockchain",
+    "ai",
+    "zk-proofs",
+    "groq"
+  ],
+  "author": "PrivaMed AI Team",
+  "license": "MIT",
+  "dependencies": {
+    "@midnight-ntwrk/midnight-js-contracts": "^4.0.4",
+    "@midnight-ntwrk/midnight-js-network-id": "^1.0.0",
+    "@midnight-ntwrk/midnight-js-types": "^4.0.4",
+    "@midnight-ntwrk/midnight-js-utils": "^4.0.4",
+    "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "jest": "^29.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_GITHUB_USERNAME/privamed-ai"
+  }
+}

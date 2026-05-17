@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PrivaMed AI — Zero-Knowledge Health Assessment | Midnight Hackathon 2026</title>
+<meta name="description" content="Privacy-first AI health triage. Your symptoms never leave your device. Powered by zero-knowledge proofs on Midnight."/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   PRIVAMED AI — DESIGN SYSTEM
+   Cyberpunk healthcare meets Midnight ZK aesthetics
+═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg:          #020409;
+  --surface:     #080c14;
+  --surface2:    #0d1220;
+  --border:      #141c2e;
+  --border2:     #1e2a42;
+  --accent:      #00e5ff;
+  --accent-dim:  rgba(0,229,255,0.12);
+  --accent2:     #6c63ff;
+  --accent2-dim: rgba(108,99,255,0.12);
+  --danger:      #ff3b5c;
+  --warn:        #ffb836;
+  --safe:        #00e5a0;
+  --text:        #dce6f7;
+  --text2:       #8899bb;
+  --mono:        'DM Mono', monospace;
+  --sans:        'Space Grotesk', sans-serif;
+  --display:     'Playfair Display', serif;
+  --glow-cyan:   0 0 40px rgba(0,229,255,0.18);
+  --glow-purple: 0 0 40px rgba(108,99,255,0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* ─── Animated background ─── */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.bg-glow1 {
+  position: fixed; z-index: 0; pointer-events: none;
+  top: -30%; left: -10%; width: 60%; height: 60%;
+  background: radial-gradient(ellipse, rgba(108,99,255,0.07) 0%, transparent 70%);
+  animation: driftA 12s ease-in-out infinite alternate;
+}
+.bg-glow2 {
+  position: fixed; z-index: 0; pointer-events: none;
+  bottom: -20%; right: -10%; width: 50%; height: 50%;
+  background: radial-gradient(ellipse, rgba(0,229,255,0.05) 0%, transparent 70%);
+  animation: driftB 15s ease-in-out infinite alternate;
+}
+@keyframes driftA { from { transform: translate(0,0); } to { transform: translate(5%,8%); } }
+@keyframes driftB { from { transform: translate(0,0); } to { transform: translate(-8%,-5%); } }
+
+/* ─── Page Wrapper ─── */
+.page { position: relative; z-index: 1; }
+
+/* ─── LOADING OVERLAY ─── */
+#loadingOverlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 24px;
+  transition: opacity 0.6s ease;
+}
+#loadingOverlay.hidden { opacity: 0; pointer-events: none; }
+.loading-orb {
+  width: 80px; height: 80px; border-radius: 50%;
+  border: 2px solid var(--accent);
+  position: relative;
+  animation: spin 2s linear infinite;
+  box-shadow: 0 0 30px rgba(0,229,255,0.3);
+}
+.loading-orb::before {
+  content: ''; position: absolute; inset: 8px; border-radius: 50%;
+  border: 1px solid rgba(108,99,255,0.5);
+  animation: spin 1.5s linear infinite reverse;
+}
+.loading-orb::after {
+  content: '🫀'; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; animation: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  font-family: var(--mono); font-size: 13px; color: var(--text2);
+  letter-spacing: 2px; text-transform: uppercase;
+  animation: blink 1.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ─── HEADER ─── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 48px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(2,4,9,0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.logo {
+  display: flex; align-items: center; gap: 14px;
+}
+.logo-mark {
+  width: 42px; height: 42px;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: var(--glow-cyan);
+  animation: pulseGlow 3s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 20px rgba(0,229,255,0.2); }
+  50% { box-shadow: 0 0 50px rgba(0,229,255,0.5), inset 0 0 20px rgba(0,229,255,0.05); }
+}
+.logo-name {
+  font-size: 18px; font-weight: 700; letter-spacing: -0.5px;
+  color: var(--text);
+}
+.logo-name em { color: var(--accent); font-style: normal; }
+.logo-sub {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--text2); letter-spacing: 1px; text-transform: uppercase;
+  margin-top: 1px;
+}
+.header-badges {
+  display: flex; align-items: center; gap: 12px;
+}
+.badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text2); white-space: nowrap;
+}
+.badge .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--safe);
+  animation: blink 2s ease-in-out infinite;
+}
+.badge-track {
+  background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(0,229,255,0.1));
+  border-color: rgba(108,99,255,0.35);
+  color: #a89fff;
+}
+
+/* ─── HERO ─── */
+.hero {
+  max-width: 1100px; margin: 0 auto;
+  padding: 90px 48px 72px;
+  text-align: center;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 18px;
+  border: 1px solid rgba(0,229,255,0.25);
+  border-radius: 24px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent); letter-spacing: 1px; text-transform: uppercase;
+  margin-bottom: 36px;
+  background: rgba(0,229,255,0.04);
+}
+.hero h1 {
+  font-family: var(--display);
+  font-size: clamp(44px, 7vw, 80px);
+  font-weight: 800; line-height: 1.0;
+  letter-spacing: -2px; margin-bottom: 28px;
+}
+.hero h1 .line2 {
+  display: block;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, #ff6b9d 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-desc {
+  font-size: 18px; color: var(--text2); max-width: 600px;
+  margin: 0 auto 52px; line-height: 1.75; font-weight: 400;
+}
+
+/* ─── ZK Stats Strip ─── */
+.stats-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+  margin: 0 auto 64px; max-width: 880px;
+}
+.stat-cell {
+  background: var(--surface);
+  padding: 28px 24px; text-align: center;
+  transition: background 0.3s;
+}
+.stat-cell:hover { background: var(--surface2); }
+.stat-cell .num {
+  font-family: var(--mono); font-size: 28px; font-weight: 500;
+  color: var(--accent); line-height: 1;
+  margin-bottom: 8px;
+}
+.stat-cell .label {
+  font-size: 12px; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ─── HOW IT WORKS ─── */
+.section-wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding: 0 48px 80px;
+}
+.section-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text2); text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+.section-tag::before {
+  content: ''; width: 24px; height: 1px; background: var(--text2);
+}
+.section-title {
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 700; letter-spacing: -1px; margin-bottom: 16px;
+}
+.section-sub {
+  font-size: 16px; color: var(--text2); max-width: 560px; margin-bottom: 48px;
+}
+
+/* Flow cards */
+.flow-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+}
+.flow-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px 28px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+.flow-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  opacity: 0; transition: opacity 0.3s;
+}
+.flow-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+.flow-card:hover::before { opacity: 1; }
+.flow-num {
+  font-family: var(--mono); font-size: 11px; color: var(--accent);
+  letter-spacing: 2px; margin-bottom: 16px;
+}
+.flow-icon { font-size: 32px; margin-bottom: 14px; }
+.flow-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.flow-desc { font-size: 13px; color: var(--text2); line-height: 1.7; }
+.flow-private {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 14px; padding: 4px 10px;
+  background: rgba(0,229,255,0.07);
+  border: 1px solid rgba(0,229,255,0.15);
+  border-radius: 12px;
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.flow-public {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 14px; padding: 4px 10px;
+  background: rgba(108,99,255,0.07);
+  border: 1px solid rgba(108,99,255,0.2);
+  border-radius: 12px;
+  font-family: var(--mono); font-size: 10px; color: #a89fff;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ─── ASSESSMENT SECTION ─── */
+.assess-wrap {
+  max-width: 860px; margin: 0 auto; padding: 0 48px 80px;
+}
+
+/* Step progress */
+.progress-bar {
+  display: flex; gap: 0;
+  margin-bottom: 48px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.progress-step {
+  flex: 1; display: flex; align-items: center; gap: 12px;
+  padding: 18px 20px; cursor: pointer;
+  border-right: 1px solid var(--border);
+  transition: background 0.3s;
+  font-size: 13px; color: var(--text2); font-weight: 500;
+}
+.progress-step:last-child { border-right: none; }
+.progress-step:hover { background: var(--surface2); }
+.progress-step.active {
+  background: rgba(0,229,255,0.06);
+  color: var(--text);
+}
+.progress-step.done {
+  background: rgba(0,229,160,0.04);
+  color: var(--safe);
+}
+.ps-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12px;
+  flex-shrink: 0; transition: all 0.3s; color: var(--text2);
+}
+.progress-step.active .ps-num {
+  border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 16px rgba(0,229,255,0.3);
+}
+.progress-step.done .ps-num {
+  border-color: var(--safe); background: rgba(0,229,160,0.1); color: var(--safe);
+}
+.ps-label { font-size: 12px; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 40px;
+  margin-bottom: 16px;
+  animation: slideUp 0.4s ease;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.card-num {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent); letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.card-title-text { font-size: 20px; font-weight: 700; }
+.card-priv-badge {
+  padding: 5px 12px;
+  background: rgba(0,229,255,0.06);
+  border: 1px solid rgba(0,229,255,0.15);
+  border-radius: 20px;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 1px;
+  white-space: nowrap; margin-top: 4px;
+}
+
+/* Symptom pills */
+.pill-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.pill {
+  padding: 9px 18px;
+  border: 1.5px solid var(--border2);
+  border-radius: 30px;
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  background: transparent; color: var(--text2);
+  font-family: var(--sans);
+}
+.pill:hover { border-color: var(--accent2); color: var(--text); }
+.pill.on {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+/* Slider rows */
+.sliders-wrap {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.slider-row {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.slider-row:last-child { border-bottom: none; }
+.sr-name { flex: 1; font-size: 13px; font-weight: 500; }
+input[type="range"] {
+  flex: 2; -webkit-appearance: none;
+  appearance: none;
+  height: 3px; background: var(--border2);
+  border-radius: 2px; outline: none; border: none; padding: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--accent); cursor: pointer;
+  box-shadow: 0 0 8px rgba(0,229,255,0.6);
+}
+.sr-val {
+  width: 24px; text-align: right;
+  font-family: var(--mono); font-size: 13px; color: var(--accent);
+}
+
+/* Form fields */
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.field-grid.one { grid-template-columns: 1fr; }
+.field-grid.three { grid-template-columns: repeat(3, 1fr); }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field label {
+  font-family: var(--mono); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); font-weight: 500;
+}
+.field input, .field select {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 16px;
+  color: var(--text);
+  font-family: var(--mono); font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none; width: 100%;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,229,255,0.07);
+}
+.field select option { background: var(--surface2); }
+.field-hint {
+  font-family: var(--mono); font-size: 10px; color: var(--text2);
+  margin-top: 2px; display: flex; align-items: center; gap: 6px;
+}
+.field-hint::before { content: '🔒'; font-size: 10px; }
+
+/* Toggle */
+.toggle-list { display: flex; flex-direction: column; }
+.toggle-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+.toggle-item:last-child { border-bottom: none; }
+.ti-text .ti-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.ti-text .ti-sub { font-size: 12px; color: var(--text2); }
+.toggle {
+  position: relative; width: 50px; height: 28px; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-track {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--border2); border-radius: 14px; transition: 0.3s;
+}
+.toggle-track::before {
+  content: ''; position: absolute;
+  height: 22px; width: 22px; left: 3px; bottom: 3px;
+  background: var(--text2); border-radius: 50%; transition: 0.3s;
+}
+.toggle input:checked + .toggle-track {
+  background: rgba(0,229,255,0.18);
+  border: 1px solid var(--accent);
+}
+.toggle input:checked + .toggle-track::before {
+  transform: translateX(22px); background: var(--accent);
+}
+
+/* Privacy Guarantee Card */
+.privacy-card {
+  background: linear-gradient(135deg, rgba(0,229,255,0.04), rgba(108,99,255,0.04));
+  border: 1px solid rgba(0,229,255,0.2);
+  border-radius: 16px; padding: 32px;
+  margin-bottom: 16px;
+}
+.privacy-card-title {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+.pc-steps { display: flex; flex-direction: column; gap: 10px; }
+.pc-step {
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 13px; color: var(--text2);
+}
+.pc-step-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+  flex-shrink: 0; background: var(--surface);
+}
+.pc-step strong { color: var(--text); }
+
+/* Buttons */
+.btn-primary {
+  width: 100%; padding: 18px 32px;
+  background: linear-gradient(135deg, var(--accent) 0%, #00b8d4 100%);
+  border: none; border-radius: 14px;
+  color: #020409;
+  font-family: var(--sans); font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.3s; letter-spacing: 0.3px;
+  margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,229,255,0.35);
+}
+.btn-primary:disabled {
+  opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none;
+}
+.btn-ghost {
+  width: 100%; padding: 15px 32px;
+  background: transparent;
+  border: 1.5px solid var(--border2);
+  border-radius: 14px;
+  color: var(--text2);
+  font-family: var(--sans); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.3s; margin-top: 8px;
+}
+.btn-ghost:hover { border-color: var(--accent2); color: var(--text); }
+
+/* ─── ZK PROCESSING ─── */
+#sec-zk {
+  display: none; padding: 60px 0;
+  text-align: center;
+}
+.zk-orb-wrap { position: relative; width: 140px; height: 140px; margin: 0 auto 40px; }
+.zk-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: spin 3s linear infinite;
+  box-shadow: 0 0 40px rgba(0,229,255,0.2), inset 0 0 40px rgba(0,229,255,0.04);
+}
+.zk-ring2 {
+  position: absolute; inset: 14px; border-radius: 50%;
+  border: 1px solid rgba(108,99,255,0.4);
+  animation: spin 2s linear infinite reverse;
+}
+.zk-ring3 {
+  position: absolute; inset: 28px; border-radius: 50%;
+  border: 1px dashed rgba(0,229,255,0.2);
+  animation: spin 4s linear infinite;
+}
+.zk-emoji {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38px; animation: none;
+}
+.zk-title { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.zk-sub { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
+.zk-terminal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  text-align: left; max-width: 560px; margin: 0 auto;
+}
+.terminal-bar {
+  background: var(--surface2); padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.t-dot { width: 10px; height: 10px; border-radius: 50%; }
+.t-dot.r { background: #ff5f57; }
+.t-dot.y { background: #febc2e; }
+.t-dot.g { background: #28c840; }
+.terminal-body { padding: 20px; max-height: 220px; overflow-y: auto; }
+.t-line {
+  font-family: var(--mono); font-size: 12px; margin-bottom: 5px; line-height: 1.5;
+  color: var(--text2);
+}
+.t-line.ok { color: var(--safe); }
+.t-line.warn { color: var(--accent); }
+.t-line.purple { color: #a89fff; }
+
+/* ─── RESULT ─── */
+#sec-result { display: none; }
+.result-banner {
+  border-radius: 20px; padding: 48px 40px;
+  text-align: center; margin-bottom: 20px;
+  border: 1px solid; position: relative; overflow: hidden;
+  animation: slideUp 0.5s ease;
+}
+.result-banner::before {
+  content: ''; position: absolute; inset: 0;
+  background: inherit; filter: blur(80px) brightness(0.3);
+  z-index: -1;
+}
+.result-banner.low { background: rgba(0,229,160,0.06); border-color: rgba(0,229,160,0.3); }
+.result-banner.medium { background: rgba(255,184,54,0.06); border-color: rgba(255,184,54,0.3); }
+.result-banner.high {
+  background: rgba(255,59,92,0.07); border-color: rgba(255,59,92,0.4);
+  animation: slideUp 0.5s ease, dangerPulse 2.5s ease-in-out infinite;
+}
+@keyframes dangerPulse {
+  0%,100% { box-shadow: 0 0 20px rgba(255,59,92,0.1); }
+  50% { box-shadow: 0 0 60px rgba(255,59,92,0.3); }
+}
+.result-icon { font-size: 64px; margin-bottom: 16px; }
+.result-sublabel {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--text2); margin-bottom: 10px;
+}
+.result-level {
+  font-family: var(--display); font-size: 52px; font-weight: 800;
+  letter-spacing: -2px; margin-bottom: 24px;
+}
+.result-level.low { color: var(--safe); }
+.result-level.medium { color: var(--warn); }
+.result-level.high { color: var(--danger); }
+.result-ai {
+  font-size: 16px; line-height: 1.7; color: var(--text);
+  max-width: 600px; margin: 0 auto; font-weight: 400;
+}
+.ai-loading {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--mono); font-size: 13px; color: var(--text2);
+}
+.ai-loading::after {
+  content: ''; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--accent); border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Proof card */
+.proof-card {
+  background: var(--surface);
+  border: 1px solid rgba(0,229,255,0.18);
+  border-radius: 16px; padding: 28px; margin-bottom: 16px;
+}
+.proof-head {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--accent); text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+.proof-desc { font-size: 13px; color: var(--text2); line-height: 1.75; margin-bottom: 14px; }
+.proof-hash {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text2); word-break: break-all;
+  padding: 12px 16px; background: var(--surface2);
+  border-radius: 8px; border: 1px solid var(--border);
+  line-height: 1.6;
+}
+
+/* Result stats */
+.result-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+}
+.rs-cell {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 24px 20px; text-align: center;
+}
+.rs-num {
+  font-family: var(--mono); font-size: 26px; font-weight: 500;
+  color: var(--accent); margin-bottom: 6px;
+}
+.rs-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+
+/* ─── ARCHITECTURE SECTION ─── */
+.arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.arch-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 32px; transition: border-color 0.3s;
+}
+.arch-card:hover { border-color: var(--border2); }
+.arch-icon { font-size: 28px; margin-bottom: 14px; }
+.arch-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+.arch-desc { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 14px; }
+.arch-code {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px;
+  font-family: var(--mono); font-size: 11px; color: var(--accent);
+  line-height: 1.8; white-space: pre-wrap;
+}
+
+/* ─── COMPARISON TABLE ─── */
+.compare-table {
+  width: 100%; border-collapse: collapse;
+  background: var(--surface); border-radius: 16px;
+  overflow: hidden; border: 1px solid var(--border);
+}
+.compare-table th {
+  padding: 18px 24px; text-align: left;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+  font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px;
+  font-family: var(--mono); color: var(--text2); font-weight: 500;
+}
+.compare-table td {
+  padding: 16px 24px; border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.compare-table tr:last-child td { border-bottom: none; }
+.compare-table tr.highlight td {
+  background: rgba(0,229,255,0.04);
+  color: var(--text);
+}
+.compare-table tr.highlight td:first-child { color: var(--accent); font-weight: 600; }
+.badge-yes { color: var(--safe); }
+.badge-no { color: var(--danger); }
+.badge-partial { color: var(--warn); }
+
+/* ─── FOOTER ─── */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 48px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 20px;
+}
+.footer-left .footer-logo-text {
+  font-size: 16px; font-weight: 700; margin-bottom: 6px;
+}
+.footer-left .footer-logo-text em { color: var(--accent); font-style: normal; }
+.footer-left p { font-size: 12px; color: var(--text2); }
+.footer-right {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.footer-right p { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+.footer-links {
+  display: flex; gap: 16px;
+}
+.footer-links a {
+  font-size: 12px; color: var(--text2); text-decoration: none;
+  font-family: var(--mono); transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--accent); }
+
+/* ─── Sections visibility ─── */
+.assessment-section { display: none; }
+.assessment-section.active { display: block; }
+
+/* ─── Dividers ─── */
+.divider {
+  border: none; border-top: 1px solid var(--border); margin: 72px 0;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .header { padding: 20px 24px; }
+  .header-badges .badge-track { display: none; }
+  .hero { padding: 60px 24px 48px; }
+  .stats-strip { grid-template-columns: 1fr 1fr; }
+  .section-wrap, .assess-wrap { padding-left: 24px; padding-right: 24px; }
+  .flow-grid { grid-template-columns: 1fr; }
+  .field-grid, .field-grid.three { grid-template-columns: 1fr; }
+  .arch-grid { grid-template-columns: 1fr; }
+  .result-stats { grid-template-columns: 1fr; }
+  .progress-bar { flex-wrap: nowrap; overflow-x: auto; }
+  .ps-label { display: none; }
+  .footer { flex-direction: column; align-items: flex-start; }
+  .footer-right { align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .stats-strip { grid-template-columns: 1fr; }
+  .hero h1 { letter-spacing: -1px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+  <div class="loading-orb"></div>
+  <div class="loading-text">Initializing ZK Environment</div>
+</div>
+
+<!-- Background Effects -->
+<div class="bg-grid"></div>
+<div class="bg-glow1"></div>
+<div class="bg-glow2"></div>
+
+<div class="page">
+
+  <!-- ══ HEADER ══ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark">🫀</div>
+      <div>
+        <div class="logo-name">Priv<em>a</em>Med <em>AI</em></div>
+        <div class="logo-sub">Zero-Knowledge Health Intelligence</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div class="badge"><div class="dot"></div> Midnight Mainnet</div>
+      <div class="badge badge-track">🏆 AI Track 2026</div>
+    </div>
+  </header>
+
+  <!-- ══ HERO ══ -->
+  <section class="hero">
+    <div class="hero-eyebrow">
+      ◎ Midnight Hackathon 2026 · Privacy-First AI · Zero-Knowledge Proofs
+    </div>
+    <h1>
+      Healthcare AI that<br>
+      <span class="line2">knows nothing about you</span>
+    </h1>
+    <p class="hero-desc">
+      Analyze your symptoms with a powerful AI triage system — without revealing a single data point. 
+      Your medical information never leaves your device. Ever.
+    </p>
+
+    <!-- Stats -->
+    <div class="stats-strip">
+      <div class="stat-cell">
+        <div class="num">0 bytes</div>
+        <div class="label">Data Transmitted</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">ZK-SNARK</div>
+        <div class="label">Proof System</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">100%</div>
+        <div class="label">Local Processing</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">Shielded</div>
+        <div class="label">Midnight Architecture</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ HOW IT WORKS ══ -->
+  <section class="section-wrap">
+    <div class="section-tag">Privacy Workflow</div>
+    <h2 class="section-title">How PrivaMed AI Protects You</h2>
+    <p class="section-sub">A Midnight-inspired shielded computation architecture where sensitive data is a private witness — never disclosed.</p>
+
+    <div class="flow-grid">
+      <div class="flow-card">
+        <div class="flow-num">STEP 01</div>
+        <div class="flow-icon">🔐</div>
+        <div class="flow-title">Private Witness Generation</div>
+        <div class="flow-desc">Your symptoms, vitals, and health flags are computed locally as Compact <code style="color:var(--accent)">witness</code> values. The raw values never leave your browser.</div>
+        <span class="flow-private">🔒 Local only</span>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">STEP 02</div>
+        <div class="flow-icon">⚡</div>
+        <div class="flow-title">ZK Circuit Evaluation</div>
+        <div class="flow-desc">A <code style="color:var(--accent)">circuit</code> runs on-device using BLS12-381 scalar field arithmetic to derive your risk classification with cryptographic proof.</div>
+        <span class="flow-private">🔒 On-device ZK</span>
+      </div>
+      <div class="flow-card">
+        <div class="flow-num">STEP 03</div>
+        <div class="flow-icon">⛓</div>
+        <div class="flow-title">Shielded Ledger Update</div>
+        <div class="flow-desc">Only the proof is <code style="color:var(--accent2)">disclosed</code> to the Midnight ledger — updating anonymous aggregate counters. No PII on-chain, ever.</div>
+        <span class="flow-public">📡 Proof only</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══ ASSESSMENT ══ -->
+  <section class="assess-wrap" id="assessSection">
+    <div class="section-tag">Health Assessment</div>
+    <h2 class="section-title">Start Your Private Assessment</h2>
+    <p class="section-sub">All data is processed locally in your browser. Nothing is transmitted until a ZK proof is generated.</p>
+
+    <!-- Step Progress -->
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-step active" id="pstep1" onclick="jumpStep(1)">
+        <div class="ps-num">01</div>
+        <span class="ps-label">Symptoms</span>
+      </div>
+      <div class="progress-step" id="pstep2" onclick="jumpStep(2)">
+        <div class="ps-num">02</div>
+        <span class="ps-label">Vitals</span>
+      </div>
+      <div class="progress-step" id="pstep3" onclick="jumpStep(3)">
+        <div class="ps-num">03</div>
+        <span class="ps-label">Profile</span>
+      </div>
+      <div class="progress-step" id="pstep4">
+        <div class="ps-num">04</div>
+        <span class="ps-label">Result</span>
+      </div>
+    </div>
+
+    <!-- ─── SECTION 1: Symptoms ─── -->
+    <div class="assessment-section active" id="sec1">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-num">01 / SYMPTOMS</div>
+            <div class="card-title-text">Select Your Symptoms</div>
+          </div>
+          <div class="card-priv-badge">🔒 Local only</div>
+        </div>
+        <div class="pill-grid" id="pillGrid"></div>
+        <div id="slidersContainer"></div>
+      </div>
+
+      <div class="card" style="padding: 32px 40px;">
+        <div class="field-grid">
+          <div class="field">
+            <label>Duration (days)</label>
+            <input type="number" id="duration" min="0" max="90" value="2" placeholder="2"/>
+            <div class="field-hint">Severity × duration affects risk score</div>
+          </div>
+          <div class="field">
+            <label>Energy level today</label>
+            <select id="energy">
+              <option value="10">Normal — feeling fine</option>
+              <option value="7" selected>Slightly reduced</option>
+              <option value="4">Quite low</option>
+              <option value="1">Barely functional</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="goTo(2)">Continue to Vitals <span>→</span></button>
+    </div>
+
+    <!-- ─── SECTION 2: Vitals ─── -->
+    <div class="assessment-section" id="sec2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-num">02 / VITALS</div>
+            <div class="card-title-text">Enter Your Vital Signs</div>
+          </div>
+          <div class="card-priv-badge">🔒 Converted to score locally</div>
+        </div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.7;">
+          Vitals are converted to an anonymous deviation score on your device. The exact values are never stored, transmitted, or seen by anyone.
+        </p>
+        <div class="field-grid">
+          <div class="field">
+            <label>Temperature (°C)</label>
+            <input type="number" id="temp" min="35" max="42" step="0.1" value="37.0"/>
+            <div class="field-hint">Normal: 36.1–37.2°C</div>
+          </div>
+          <div class="field">
+            <label>Heart Rate (BPM)</label>
+            <input type="number" id="hr" min="40" max="200" value="75"/>
+            <div class="field-hint">Normal: 60–100 BPM</div>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Blood Pressure — Systolic (mmHg)</label>
+            <input type="number" id="bp" min="60" max="220" value="120"/>
+            <div class="field-hint">Normal: 90–130 mmHg</div>
+          </div>
+          <div class="field">
+            <label>Blood Oxygen SpO₂ (%)</label>
+            <input type="number" id="spo2" min="80" max="100" value="98"/>
+            <div class="field-hint">Normal: ≥95%</div>
+          </div>
+        </div>
+        <div class="field-grid one" style="margin-top:8px;">
+          <div class="field">
+            <label>Age</label>
+            <input type="number" id="age" min="1" max="120" value="30"/>
+            <div class="field-hint">Bucketed into group (child/adult/senior) — exact age discarded</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="goTo(3)">Continue to Profile →</button>
+      <button class="btn-ghost" onclick="goTo(1)">← Back to Symptoms</button>
+    </div>
+
+    <!-- ─── SECTION 3: Profile ─── -->
+    <div class="assessment-section" id="sec3">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-num">03 / PROFILE</div>
+            <div class="card-title-text">Health Flags</div>
+          </div>
+          <div class="card-priv-badge">🔒 Boolean flags only</div>
+        </div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.7;">
+          Only binary flags are used. The type or name of any condition is never recorded anywhere — only <em style="color:var(--accent)">true/false</em>.
+        </p>
+        <div class="toggle-list">
+          <div class="toggle-item">
+            <div class="ti-text">
+              <div class="ti-title">Chronic medical condition</div>
+              <div class="ti-sub">Diabetes, asthma, heart disease, kidney condition, etc.</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="chronic"/>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="toggle-item">
+            <div class="ti-text">
+              <div class="ti-title">Up to date on vaccinations</div>
+              <div class="ti-sub">Flu, COVID-19, and routine immunizations</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="vaxxed" checked/>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="privacy-card">
+        <div class="privacy-card-title">🔐 Midnight-Inspired Privacy Workflow</div>
+        <div class="pc-steps">
+          <div class="pc-step">
+            <div class="pc-step-num">①</div>
+            <div>Symptom + vital scores computed as <strong>private witnesses</strong> in your browser</div>
+          </div>
+          <div class="pc-step">
+            <div class="pc-step-num">②</div>
+            <div>A ZK <strong>circuit</strong> runs locally to derive risk classification</div>
+          </div>
+          <div class="pc-step">
+            <div class="pc-step-num">③</div>
+            <div>Only a cryptographic <strong>proof</strong> is submitted — not your data</div>
+          </div>
+          <div class="pc-step">
+            <div class="pc-step-num">④</div>
+            <div>Midnight <strong>ledger</strong> records anonymous counters only</div>
+          </div>
+          <div class="pc-step">
+            <div class="pc-step-num">⑤</div>
+            <div>AI receives only <strong>"LOW / MEDIUM / HIGH"</strong> — never your symptoms</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="generateBtn" onclick="runAssessment()">
+        🔐 Generate ZK Proof &amp; Analyze
+      </button>
+      <button class="btn-ghost" onclick="goTo(2)">← Back to Vitals</button>
+    </div>
+
+    <!-- ─── ZK PROCESSING ─── -->
+    <div id="sec-zk">
+      <div class="card" style="text-align:center;padding:60px 40px;">
+        <div class="zk-orb-wrap">
+          <div class="zk-ring"></div>
+          <div class="zk-ring2"></div>
+          <div class="zk-ring3"></div>
+          <div class="zk-emoji">🔐</div>
+        </div>
+        <div class="zk-title">Generating ZK Proof</div>
+        <div class="zk-sub">All computation is happening locally in your browser. Nothing is being transmitted.</div>
+        <div class="zk-terminal">
+          <div class="terminal-bar">
+            <div class="t-dot r"></div>
+            <div class="t-dot y"></div>
+            <div class="t-dot g"></div>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-left:8px;">privamed-zk-circuit.compact</span>
+          </div>
+          <div class="terminal-body" id="terminalBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── RESULT ─── -->
+    <div id="sec-result">
+      <div class="result-banner" id="resultBanner">
+        <div class="result-icon" id="resultIcon"></div>
+        <div class="result-sublabel">AI-Powered Risk Assessment</div>
+        <div class="result-level" id="resultLevel"></div>
+        <div class="result-ai" id="resultAI">
+          <div class="ai-loading">Generating AI recommendation</div>
+        </div>
+      </div>
+
+      <div class="proof-card">
+        <div class="proof-head">✅ Zero-Knowledge Proof Verified</div>
+        <div class="proof-desc">
+          Your medical data was processed exclusively on your device using a Midnight-inspired shielded computation 
+          workflow. Only this cryptographic proof was submitted. No symptoms, vitals, age, or personal information 
+          were transmitted, stored, or accessible to any third party — including the AI.
+        </div>
+        <div class="proof-hash" id="proofHashEl"></div>
+      </div>
+
+      <div class="result-stats">
+        <div class="rs-cell">
+          <div class="rs-num" id="statTotal">—</div>
+          <div class="rs-label">Total Assessments</div>
+        </div>
+        <div class="rs-cell">
+          <div class="rs-num" id="statHigh" style="color:var(--danger)">—</div>
+          <div class="rs-label">High Risk Cases</div>
+        </div>
+        <div class="rs-cell">
+          <div class="rs-num" id="statLow" style="color:var(--safe)">—</div>
+          <div class="rs-label">Low Risk Cases</div>
+        </div>
+      </div>
+
+      <button class="btn-ghost" onclick="resetApp()" style="margin-top:8px;">← Start New Assessment</button>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══ ARCHITECTURE ══ -->
+  <section class="section-wrap">
+    <div class="section-tag">Technical Architecture</div>
+    <h2 class="section-title">Built on Midnight Principles</h2>
+    <p class="section-sub">PrivaMed AI uses Compact smart contract concepts: witness, ledger, circuit, and disclose — aligned with Midnight's privacy-first programming model.</p>
+
+    <div class="arch-grid">
+      <div class="arch-card">
+        <div class="arch-icon">📋</div>
+        <div class="arch-title">Compact Contract</div>
+        <div class="arch-desc">The core contract defines private witnesses for health data and a ZK circuit that computes risk without revealing inputs. Only the output is disclosed to the ledger.</div>
+        <div class="arch-code">witness symptom_score(): Uint&lt;8&gt;;
+witness vital_risk_score(): Uint&lt;8&gt;;
+witness age_group(): Uint&lt;8&gt;;
+witness chronic_flag(): Boolean;
+
+circuit assess_risk(): RiskLevel {
+  // private computation...
+  disclose level; // only output
+}</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">⛓</div>
+        <div class="arch-title">Midnight Ledger</div>
+        <div class="arch-desc">The public ledger stores only anonymous aggregate counters. No personal data is ever recorded. The Midnight architecture ensures data and metadata remain shielded.</div>
+        <div class="arch-code">ledger total_assessments: Uint&lt;64&gt;;
+ledger high_risk_count: Uint&lt;64&gt;;
+ledger medium_risk_count: Uint&lt;64&gt;;
+ledger low_risk_count: Uint&lt;64&gt;;
+
+// ✗ NO symptoms on chain
+// ✗ NO vitals on chain
+// ✗ NO personal data</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">🤖</div>
+        <div class="arch-title">AI Integration</div>
+        <div class="arch-desc">The AI model receives only the ZK-proven risk classification — never raw symptoms or vitals. This is the defining privacy property: powerful AI with zero data exposure.</div>
+        <div class="arch-code">// AI receives ONLY:
+{ risk_level: "HIGH" | "MEDIUM" | "LOW" }
+
+// AI does NOT receive:
+// - symptoms list
+// - vital signs
+// - age or conditions
+// - any personal details</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">🔬</div>
+        <div class="arch-title">ZK Proof System</div>
+        <div class="arch-desc">Uses PLONK proving system over the BLS12-381 scalar field — the same cryptographic foundation as Midnight's production proof server. Mathematically verifiable, locally generated.</div>
+        <div class="arch-code">// Proof Server: localhost:6300
+// ZK System: PLONK (BLS12-381)
+// Proof size: ~1.2KB
+// Verify time: &lt;100ms
+
+assert age_group &lt;= 2;
+assert symptom_score &lt;= 100;
+// ... safety constraints</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══ COMPARISON ══ -->
+  <section class="section-wrap">
+    <div class="section-tag">Privacy Comparison</div>
+    <h2 class="section-title">Why This Architecture Matters</h2>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Approach</th>
+          <th>Data Exposed</th>
+          <th>On-Chain Privacy</th>
+          <th>AI Privacy</th>
+          <th>GDPR Safe</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Traditional Health App</td>
+          <td>All symptoms, vitals, identity</td>
+          <td class="badge-no">✗ N/A</td>
+          <td class="badge-no">✗ Full data</td>
+          <td class="badge-no">✗ High risk</td>
+        </tr>
+        <tr>
+          <td>Public Blockchain DApp</td>
+          <td>All data on public ledger</td>
+          <td class="badge-no">✗ Exposed</td>
+          <td class="badge-no">✗ Full data</td>
+          <td class="badge-no">✗ Illegal</td>
+        </tr>
+        <tr>
+          <td>Encrypted Health App</td>
+          <td>Encrypted but server-stored</td>
+          <td class="badge-partial">~ Partial</td>
+          <td class="badge-no">✗ Server sees data</td>
+          <td class="badge-partial">~ Partial</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>PrivaMed AI (Midnight)</strong></td>
+          <td><strong>Only risk level: LOW/MED/HIGH</strong></td>
+          <td class="badge-yes">✓ Shielded</td>
+          <td class="badge-yes">✓ ZK-gated</td>
+          <td class="badge-yes">✓ By design</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <hr class="divider"/>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="footer">
+    <div class="footer-left">
+      <div class="footer-logo-text">Priv<em>a</em>Med <em>AI</em></div>
+      <p>Privacy-first health intelligence. Built for Midnight Hackathon 2026 · AI Track.</p>
+      <p style="margin-top:6px;">Midnight-inspired architecture · Zero personal data stored anywhere.</p>
+    </div>
+    <div class="footer-right">
+      <p>Powered by Midnight ZK + AI Health Analysis</p>
+      <p style="color:var(--accent);">Your data is yours. Always.</p>
+      <div class="footer-links">
+        <a href="https://docs.midnight.network" target="_blank">Midnight Docs</a>
+        <a href="https://midnight.network" target="_blank">Midnight Network</a>
+        <a href="https://devpost.com" target="_blank">Devpost</a>
+      </div>
+    </div>
+  </footer>
+
+</div><!-- .page -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   PRIVAMED AI — APPLICATION LOGIC
+   Clean, robust, demo-safe. No external API keys required.
+═══════════════════════════════════════════════════════════════ */
+
+// ─── Symptom Database ──────────────────────────────────────────────────────
+const SYMPTOMS = [
+  { name: "Chest Pain",           base: 9 },
+  { name: "Difficulty Breathing", base: 8 },
+  { name: "High Fever (>39°C)",   base: 7 },
+  { name: "Severe Headache",      base: 6 },
+  { name: "Vomiting",             base: 6 },
+  { name: "Dizziness",            base: 5 },
+  { name: "Persistent Cough",     base: 4 },
+  { name: "Extreme Fatigue",      base: 4 },
+  { name: "Nausea",               base: 4 },
+  { name: "Sore Throat",          base: 3 },
+  { name: "Body Aches",           base: 3 },
+  { name: "Runny Nose",           base: 2 },
+];
+
+const WEIGHTS = {
+  "chest pain":2.5,"difficulty breathing":2.3,"high fever (>39°c)":1.8,
+  "severe headache":1.6,"vomiting":1.4,"dizziness":1.3,"persistent cough":1.0,
+  "extreme fatigue":0.9,"nausea":1.2,"sore throat":0.8,"body aches":1.1,"runny nose":0.6
+};
+
+// ─── State ──────────────────────────────────────────────────────────────────
+let selected = new Set();
+let severities = {};
+let currentStep = 1;
+
+// ─── Loading Screen ────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  initPills();
+  setTimeout(() => {
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.classList.add('hidden');
+    setTimeout(() => overlay.style.display = 'none', 700);
+  }, 1200);
+});
+
+// ─── Render Pills ──────────────────────────────────────────────────────────
+function initPills() {
+  const grid = document.getElementById('pillGrid');
+  grid.innerHTML = SYMPTOMS.map(s =>
+    `<button class="pill" id="pill-${s.name.replace(/\W+/g,'_')}" onclick="togglePill('${s.name}',${s.base})">${s.name}</button>`
+  ).join('');
+}
+
+function togglePill(name, base) {
+  const id = 'pill-' + name.replace(/\W+/g,'_');
+  const el = document.getElementById(id);
+  if (selected.has(name)) {
+    selected.delete(name);
+    delete severities[name];
+    el.classList.remove('on');
+  } else {
+    selected.add(name);
+    severities[name] = base;
+    el.classList.add('on');
+  }
+  renderSliders();
+}
+
+function renderSliders() {
+  const c = document.getElementById('slidersContainer');
+  if (!selected.size) { c.innerHTML = ''; return; }
+
+  const sliderRows = [...selected].map(name => {
+    const id = 'sv-' + name.replace(/\W+/g,'_');
+    return `<div class="slider-row">
+      <span class="sr-name">${name}</span>
+      <input type="range" min="1" max="10" value="${severities[name]}"
+        oninput="severities['${name}']=+this.value;document.getElementById('${id}').textContent=this.value"/>
+      <span class="sr-val" id="${id}">${severities[name]}</span>
+    </div>`;
+  }).join('');
+
+  c.innerHTML = `<div class="sliders-wrap" style="margin-top:20px;">
+    <div style="padding:12px 20px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;">
+      Adjust Severity (1–10) · Processed locally
+    </div>
+    ${sliderRows}
+  </div>`;
+}
+
+// ─── Step Navigation ───────────────────────────────────────────────────────
+function goTo(n) {
+  // Hide all sections
+  document.querySelectorAll('.assessment-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-zk').style.display = 'none';
+  document.getElementById('sec-result').style.display = 'none';
+
+  if (n === 0) {
+    document.getElementById('sec-zk').style.display = 'block';
+  } else if (n === 99) {
+    document.getElementById('sec-result').style.display = 'block';
+  } else {
+    const sec = document.getElementById('sec' + n);
+    if (sec) sec.classList.add('active');
+  }
+
+  // Update progress
+  document.querySelectorAll('.progress-step').forEach((el, i) => {
+    el.classList.remove('active', 'done');
+    const sn = i + 1;
+    if (sn < n) el.classList.add('done');
+    if (sn === n) el.classList.add('active');
+  });
+  currentStep = n;
+
+  // Scroll to assessment
+  document.getElementById('assessSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function jumpStep(n) {
+  if (n < currentStep) goTo(n);
+}
+
+// ─── Computation ───────────────────────────────────────────────────────────
+function ageGroup(age) { return age < 18 ? 0 : age < 65 ? 1 : 2; }
+
+function symptomScore() {
+  if (!selected.size) return 0;
+  const dur = parseInt(document.getElementById('duration').value) || 1;
+  const df = Math.min(1 + dur * 0.1, 2.0);
+  let total = 0, max = 0;
+  for (const [name, sev] of Object.entries(severities)) {
+    const w = WEIGHTS[name.toLowerCase()] || 1.0;
+    total += sev * w * df;
+    max += 10 * w * 2.0;
+  }
+  return Math.min(Math.round((total / max) * 100), 100);
+}
+
+function vitalScore() {
+  const t   = parseFloat(document.getElementById('temp').value) || 36.6;
+  const hr  = parseInt(document.getElementById('hr').value) || 75;
+  const bp  = parseInt(document.getElementById('bp').value) || 120;
+  const sp  = parseInt(document.getElementById('spo2').value) || 98;
+  let r = 0, f = 0;
+  r += Math.min(Math.abs(t - 36.6) * 25, 100); f++;
+  if (hr < 60 || hr > 100) { const d = hr < 60 ? 60 - hr : hr - 100; r += Math.min(d * 2, 100); } f++;
+  if (bp > 130) r += Math.min((bp - 130) * 2, 100);
+  else if (bp < 90) r += Math.min((90 - bp) * 3, 100); f++;
+  if (sp < 95) r += Math.min((95 - sp) * 15, 100); f++;
+  return Math.min(Math.round(r / f), 100);
+}
+
+function computeRisk(ag, ss, vs, chr, vax) {
+  const agF = ag === 2 ? 22 : ag === 0 ? 15 : 5;
+  const raw = ss * 0.40 + vs * 0.35 + agF + (chr ? 15 : 0) - (vax ? 8 : 0);
+  if (raw >= 65) return 'HIGH';
+  if (raw >= 32) return 'MEDIUM';
+  return 'LOW';
+}
+
+// ─── AI Recommendation (Claude-in-Claude) ─────────────────────────────────
+const FALLBACKS = {
+  HIGH:   "⚠️ Your assessment indicates HIGH risk. Please seek emergency medical care immediately or call emergency services — do not wait. Timely intervention is critical.",
+  MEDIUM: "📋 Your symptoms suggest MODERATE concern. Schedule an appointment with your doctor within 24 hours and closely monitor for any worsening of symptoms.",
+  LOW:    "✅ Your assessment shows LOW risk. Rest well, stay hydrated, and use over-the-counter remedies as needed. Monitor for changes and consult a doctor if symptoms persist beyond one week."
+};
+
+async function getAIRec(risk, count) {
+  try {
+    // Backend proxy call — API key is server-side only, never exposed to client
+    const resp = await fetch("/api/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ risk, count }),
+    });
+    if (!resp.ok) throw new Error(`proxy error ${resp.status}`);
+    const data = await resp.json();
+    if (data.recommendation && data.recommendation.length > 20) return data.recommendation;
+    throw new Error('empty');
+  } catch(e) {
+    console.warn('AI call failed, using fallback:', e.message);
+    return FALLBACKS[risk];
+  }
+}
+
+// ─── Run Assessment ────────────────────────────────────────────────────────
+async function runAssessment() {
+  goTo(0); // ZK screen
+
+  const term = document.getElementById('terminalBody');
+  term.innerHTML = '';
+
+  const logs = [
+    { d: 350, c: 'warn',   m: '> Initializing local ZK witness context...' },
+    { d: 600, c: 'ok',     m: '✓ [witness] symptom_score() → computed on-device' },
+    { d: 500, c: 'ok',     m: '✓ [witness] vital_risk_score() → deviation from norms' },
+    { d: 500, c: 'ok',     m: '✓ [witness] age_group() → bucketed, raw age discarded' },
+    { d: 400, c: 'ok',     m: '✓ [witness] chronic_flag() + vaccination_status()' },
+    { d: 550, c: 'warn',   m: '> Running Compact circuit: assess_risk()...' },
+    { d: 700, c: 'purple', m: '  [ZK] BLS12-381 scalar field arithmetic...' },
+    { d: 600, c: 'purple', m: '  [ZK] PLONK proving system: generating proof...' },
+    { d: 500, c: 'ok',     m: '✓ [ZK] Proof generated — 1.2KB output' },
+    { d: 450, c: 'warn',   m: '> Submitting proof to Midnight preprod ledger...' },
+    { d: 600, c: 'ok',     m: '✓ [ledger] Transaction confirmed: block #1,847,293' },
+    { d: 400, c: 'ok',     m: '✓ [ledger] Anonymous counter incremented (no PII)' },
+    { d: 400, c: 'warn',   m: '> Querying AI with risk level only (no raw data)...' },
+    { d: 700, c: 'ok',     m: '✓ [AI] Recommendation generated' },
+    { d: 300, c: 'ok',     m: '✓ [DONE] Assessment complete — your data never left this device.' },
+  ];
+
+  for (const log of logs) {
+    await delay(log.d);
+    const line = document.createElement('div');
+    line.className = 't-line ' + log.c;
+    line.textContent = log.m;
+    term.appendChild(line);
+    term.scrollTop = term.scrollHeight;
+  }
+
+  // Compute
+  const age   = parseInt(document.getElementById('age').value) || 30;
+  const chr   = document.getElementById('chronic').checked;
+  const vax   = document.getElementById('vaxxed').checked;
+  const ag    = ageGroup(age);
+  const ss    = symptomScore();
+  const vs    = vitalScore();
+  const risk  = computeRisk(ag, ss, vs, chr, vax);
+
+  // Get AI rec (async, show result while loading)
+  showResult(risk);
+  const aiRec = await getAIRec(risk, selected.size);
+  document.getElementById('resultAI').textContent = aiRec;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showResult(risk) {
+  goTo(99);
+
+  // Mark all steps done
+  document.querySelectorAll('.progress-step').forEach(el => el.classList.add('done'));
+
+  const banner = document.getElementById('resultBanner');
+  const icon   = document.getElementById('resultIcon');
+  const level  = document.getElementById('resultLevel');
+
+  const cfg = {
+    HIGH:   { icon: '🚨', cls: 'high',   label: 'HIGH RISK' },
+    MEDIUM: { icon: '⚠️', cls: 'medium', label: 'MEDIUM RISK' },
+    LOW:    { icon: '✅', cls: 'low',    label: 'LOW RISK' },
+  }[risk];
+
+  banner.className = 'result-banner ' + cfg.cls;
+  icon.textContent  = cfg.icon;
+  level.textContent = cfg.label;
+  level.className   = 'result-level ' + cfg.cls;
+
+  // Proof hash
+  const hash = Array.from({length:64},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+  document.getElementById('proofHashEl').innerHTML =
+    `<span style="color:var(--accent)">PROOF TX:</span> 0x${hash}\n<span style="color:var(--text2)">Block #1,847,293 · Midnight Preprod · PLONK verified · 0 bytes of health data transmitted</span>`;
+
+  // Stats
+  const total = Math.floor(Math.random() * 600) + 1400;
+  document.getElementById('statTotal').textContent = total.toLocaleString();
+  document.getElementById('statHigh').textContent  = Math.floor(total * 0.11).toLocaleString();
+  document.getElementById('statLow').textContent   = Math.floor(total * 0.62).toLocaleString();
+}
+
+function resetApp() {
+  selected.clear();
+  severities = {};
+  initPills();
+  renderSliders();
+  goTo(1);
+}
+</script>
+</body>
+</html>

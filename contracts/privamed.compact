@@ -1,0 +1,118 @@
+/**
+ * PrivaMed AI — Compact ZK Contract
+ * Privacy-preserving medical triage on Midnight
+ *
+ * Architecture:
+ *   - All health inputs are private witnesses (never leave the device)
+ *   - Only the risk classification is disclosed via `disclose`
+ *   - Ledger stores only anonymous aggregate counters (no PII)
+ *
+ * Midnight Hackathon 2026 · AI Track
+ */
+
+// ─── Ledger (Public State — No PII) ──────────────────────────────────────────
+
+ledger total_assessments: Uint<64>;
+ledger high_risk_count:   Uint<64>;
+ledger medium_risk_count: Uint<64>;
+ledger low_risk_count:    Uint<64>;
+// NOTE: No personal data is stored on-chain — only aggregate counters.
+
+// ─── Private Witnesses (Device-Only Inputs) ───────────────────────────────────
+
+// Age bucketed to prevent correlation attacks:
+//   0 = child  (< 18)
+//   1 = adult  (18–64)
+//   2 = senior (≥ 65)
+witness age_group(): Uint<8>;
+
+// Aggregated symptom severity score (0–100)
+// Computed locally from individual symptoms × weights × duration factors
+witness symptom_score(): Uint<8>;
+
+// Deviation from clinical vital-sign norms (0–100)
+// Derived from temperature, heart rate, BP, SpO2 — never raw values
+witness vital_risk_score(): Uint<8>;
+
+// Binary flags — only true/false, not the condition/vaccine specifics
+witness chronic_flag(): Boolean;
+witness vaccination_status(): Boolean;
+
+// ─── Helper Circuits ─────────────────────────────────────────────────────────
+
+// Map age group to risk weight (seniors carry higher baseline risk)
+circuit age_factor(ag: Uint<8>): Uint<8> {
+  if ag == 2 { 22 }
+  else if ag == 0 { 15 }
+  else { 5 }
+}
+
+// Add chronic condition penalty
+circuit chronic_factor(): Uint<8> {
+  if chronic_flag() { 15 } else { 0 }
+}
+
+// Subtract vaccination bonus (reduces assessed risk)
+circuit vaccination_bonus(): Uint<8> {
+  if vaccination_status() { 8 } else { 0 }
+}
+
+// Classify raw score into LOW / MEDIUM / HIGH
+circuit classify(raw: Uint<8>): Uint<8> {
+  if raw >= 65 { 2 }
+  else if raw >= 32 { 1 }
+  else { 0 }
+}
+
+// ─── Public Output Type ───────────────────────────────────────────────────────
+
+struct AssessmentResult {
+  risk_level:         Uint<8>;
+  seek_care_urgently: Boolean;
+}
+
+// ─── Main Assessment Circuit ──────────────────────────────────────────────────
+
+export circuit assess_risk(): AssessmentResult {
+  const ag = age_group();
+  const ss = symptom_score();
+  const vs = vital_risk_score();
+
+  assert ag <= 2;
+  assert ss <= 100;
+  assert vs <= 100;
+
+  const symptom_contrib = ss * 40 / 100;
+  const vital_contrib   = vs * 35 / 100;
+  const age_contrib     = age_factor(ag);
+  const chronic_contrib = chronic_factor();
+  const vax_reduction   = vaccination_bonus();
+
+  const raw_score = symptom_contrib + vital_contrib + age_contrib + chronic_contrib;
+  const adjusted  = if raw_score >= vax_reduction { raw_score - vax_reduction } else { 0 };
+
+  const level = classify(adjusted as Uint<8>);
+
+  disclose level;
+  disclose (level == 2);
+
+  total_assessments = total_assessments + 1;
+  if level == 2      { high_risk_count   = high_risk_count   + 1; }
+  else if level == 1 { medium_risk_count = medium_risk_count + 1; }
+  else               { low_risk_count    = low_risk_count    + 1; }
+
+  AssessmentResult {
+    risk_level:         level,
+    seek_care_urgently: level == 2,
+  }
+}
+
+// ─── Public Stats Circuit ─────────────────────────────────────────────────────
+
+export circuit get_public_stats(): [Uint<64>, Uint<64>, Uint<64>, Uint<64>] {
+  disclose total_assessments;
+  disclose high_risk_count;
+  disclose medium_risk_count;
+  disclose low_risk_count;
+  [total_assessments, high_risk_count, medium_risk_count, low_risk_count]
+}
